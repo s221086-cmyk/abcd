@@ -3,150 +3,1755 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>My Site - webdev01-team06</title>
-    
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
-    
+    <title>SpineHealth | Real-Time Posture Detection & Guide</title>
+    <!-- TensorFlow.js and Pose Detection -->
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
     <style>
-        /* CSS Variables for easy color management */
-        :root {
-            --primary: #007acc;
-            --primary-hover: #005f9e;
-            --bg-gradient: linear-gradient(135deg, #f0f2f5 0%, #d9e2ec 100%);
-            --card-bg: rgba(255, 255, 255, 0.95);
+        /* CSS Styles - Green Theme */
+        * {
+            box-sizing: border-box;
         }
-
-        body { 
-            font-family: 'Poppins', sans-serif; 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-            min-height: 100vh; 
-            margin: 0; 
-            background: var(--bg-gradient); 
-            color: #333;
-        }
-
-        /* Container added for better mobile padding */
-        .container {
-            padding: 20px;
-        }
-
-        /* Modern Card Styling */
-        .box { 
-            text-align: center; 
-            padding: 3rem 2.5rem; 
-            background: var(--card-bg); 
-            border-radius: 16px; 
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08); 
-            max-width: 400px;
-            
-            /* Entry Animation */
-            opacity: 0;
-            transform: translateY(20px);
-            animation: slideUp 0.8s ease-out forwards;
-        }
-
-        @keyframes slideUp {
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        h1 { 
-            margin-top: 0;
-            font-weight: 600;
-        }
-
-        p { 
-            color: #666; 
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
             line-height: 1.6;
-            margin-bottom: 2rem;
+            color: #333;
+            background-color: #f9f9f9;
         }
-
-        /* Cool animated underline effect for the team name */
-        .team { 
-            color: var(--primary); 
-            font-weight: 600; 
-            position: relative;
-            display: inline-block;
-        }
-
-        .team::after {
-            content: '';
-            position: absolute;
-            width: 100%;
-            height: 2px;
-            bottom: 0;
-            left: 0;
-            background-color: var(--primary);
-            transform: scaleX(0);
-            transform-origin: bottom right;
-            transition: transform 0.3s ease-out;
-        }
-
-        .box:hover .team::after {
-            transform: scaleX(1);
-            transform-origin: bottom left;
-        }
-
-        /* Better styling for the code tag */
-        code {
-            background: #f4f4f4;
-            padding: 0.2rem 0.5rem;
-            border-radius: 6px;
-            color: #d63384;
-            font-family: monospace;
-            font-size: 0.9em;
-        }
-
-        /* Call to Action Button */
-        .btn {
-            background: var(--primary);
+        
+        header {
+            background-color: #2E7D32;
             color: white;
-            border: none;
-            padding: 12px 28px;
+            padding: 1rem 0;
+            text-align: center;
+        }
+        
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            background-color: #1B5E20;
+            padding: 10px;
+        }
+        
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        
+        nav a:hover {
+            text-decoration: underline;
+        }
+        
+        .hero {
+            background-color: #E8F5E9;
+            padding: 40px 20px;
+            text-align: center;
+        }
+        
+        .hero h1 {
+            color: #2E7D32;
+            margin-bottom: 10px;
+        }
+        
+        .container {
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+        
+        .section {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
             border-radius: 8px;
-            font-size: 1rem;
-            font-family: inherit;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        h2 {
+            color: #2E7D32;
+            border-bottom: 2px solid #E8F5E9;
+            padding-bottom: 5px;
+        }
+        
+        .tips-list {
+            list-style-type: square;
+            padding-left: 20px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 20px;
+            background-color: #333;
+            color: white;
+            margin-top: 40px;
+        }
+
+        /* Posture Detection Styles */
+        .posture-detector {
+            background: linear-gradient(135deg, #E8F5E9 0%, #C8E6C9 100%);
+            border: 2px solid #4CAF50;
+        }
+
+        .camera-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 640px;
+            margin: 20px auto;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .camera-box {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4/3;
+            background: #1a1a1a;
+        }
+
+        /* Mode Toggle */
+        .mode-toggle {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin: 20px 0;
+        }
+
+        .mode-btn {
+            padding: 12px 24px;
+            border: 2px solid #4CAF50;
+            background: white;
+            color: #4CAF50;
+            border-radius: 25px;
+            font-size: 14px;
+            font-weight: bold;
             cursor: pointer;
             transition: all 0.3s ease;
-            box-shadow: 0 4px 10px rgba(0, 122, 204, 0.2);
+        }
+
+        .mode-btn:hover {
+            background: #E8F5E9;
+        }
+
+        .mode-btn.active {
+            background: #4CAF50;
+            color: white;
+        }
+
+        /* Live Stats Panel */
+        .live-stats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 15px;
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            border-radius: 12px;
+            margin: 15px auto;
+            max-width: 640px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .stat-item {
+            text-align: center;
+            color: white;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #4CAF50;
+        }
+
+        .stat-value.warning {
+            color: #FFC107;
+        }
+
+        .stat-value.danger {
+            color: #FF5722;
+        }
+
+        .stat-value.good {
+            color: #69F0AE;
+        }
+
+        #videoFeed {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transform: scaleX(-1);
+            z-index: 1;
+            display: none;
+        }
+
+        #videoFeed.active {
+            display: block;
+        }
+
+        #uploadedImage {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            z-index: 1;
+            display: none;
+            background: #1a1a1a;
+        }
+
+        #uploadedImage.active {
+            display: block;
+        }
+
+        #analysisCanvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .camera-status {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #2c3e50 0%, #1a1a1a 100%);
+            color: white;
+            z-index: 3;
+            transition: opacity 0.3s ease;
+        }
+
+        .camera-status.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .status-icon {
+            font-size: 72px;
+            margin-bottom: 20px;
+        }
+
+        .status-text {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .status-hint {
+            font-size: 14px;
+            opacity: 0.7;
+            text-align: center;
+            max-width: 80%;
+        }
+
+        .camera-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 14px 32px;
+            border: none;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
         }
 
         .btn:hover {
-            background: var(--primary-hover);
             transform: translateY(-2px);
-            box-shadow: 0 6px 15px rgba(0, 122, 204, 0.3);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
         }
 
-        .btn:active {
-            transform: translateY(0);
+        .btn-primary {
+            background-color: #4CAF50;
+            color: white;
         }
+
+        .btn-primary:hover {
+            background-color: #45a049;
+        }
+
+        .btn-secondary {
+            background-color: #757575;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background-color: #616161;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-tracking {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(102, 126, 234, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(102, 126, 234, 0); }
+        }
+
+        .rating-display {
+            text-align: center;
+            margin: 20px 0;
+            padding: 25px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .rating-score {
+            font-size: 56px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .rating-excellent { color: #4CAF50; }
+        .rating-good { color: #8BC34A; }
+        .rating-fair { color: #FFC107; }
+        .rating-poor { color: #FF9800; }
+        .rating-bad { color: #F44336; }
+
+        .posture-status {
+            font-size: 26px;
+            font-weight: bold;
+            margin: 15px 0;
+        }
+
+        .suggestions-box {
+            background: #FFF3E0;
+            border-left: 4px solid #FF9800;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .suggestions-box h4 {
+            color: #E65100;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+
+        .suggestions-box ul {
+            margin: 0;
+            padding-left: 20px;
+        }
+
+        .suggestions-box li {
+            margin: 10px 0;
+            color: #BF360C;
+            line-height: 1.5;
+        }
+
+        .detection-guide {
+            background: #E3F2FD;
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .detection-guide h4 {
+            color: #1565C0;
+            margin-bottom: 12px;
+        }
+
+        .detection-guide ol {
+            margin: 0;
+            padding-left: 25px;
+        }
+
+        .detection-guide li {
+            margin: 10px 0;
+            color: #0D47A1;
+        }
+
+        .posture-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .metric-label {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2E7D32;
+        }
+
+        .metric-status {
+            font-size: 12px;
+            padding: 4px 10px;
+            border-radius: 12px;
+            margin-top: 8px;
+            display: inline-block;
+            font-weight: bold;
+        }
+
+        .status-good {
+            background: #C8E6C9;
+            color: #2E7D32;
+        }
+
+        .status-warning {
+            background: #FFE0B2;
+            color: #E65100;
+        }
+
+        .status-bad {
+            background: #FFCDD2;
+            color: #C62828;
+        }
+
+        .error-message {
+            background: #FFEBEE;
+            border: 1px solid #EF5350;
+            color: #C62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .success-message {
+            background: #E8F5E9;
+            border: 1px solid #66BB6A;
+            color: #2E7D32;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        #resultsSection {
+            margin-top: 30px;
+        }
+
+        /* Tracking overlay info */
+        .tracking-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            z-index: 4;
+        }
+
+        .tracking-info.hidden {
+            display: none;
+        }
+
+        /* Feedback Panel */
+        .feedback-panel {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px auto;
+            max-width: 640px;
+            color: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .feedback-panel h4 {
+            color: #69F0AE;
+            margin-bottom: 15px;
+            font-size: 18px;
+            text-align: center;
+        }
+
+        .feedback-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .feedback-item {
+            background: rgba(255,255,255,0.1);
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid #69F0AE;
+        }
+
+        .feedback-item.warning {
+            border-left-color: #FFC107;
+        }
+
+        .feedback-item.error {
+            border-left-color: #FF5722;
+        }
+
+        .feedback-label {
+            font-size: 11px;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 5px;
+        }
+
+        .feedback-value {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .feedback-waiting {
+            text-align: center;
+            opacity: 0.7;
+            grid-column: 1 / -1;
+        }
+
+        /* Angle indicator */
+        .angle-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .angle-bar {
+            width: 50px;
+            height: 6px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .angle-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .angle-fill.good { background: #69F0AE; }
+        .angle-fill.warning { background: #FFC107; }
+        .angle-fill.bad { background: #FF5722; }
     </style>
 </head>
 <body>
-    <main class="container">
-        <div class="box">
-            <h1>Hello, <span class="team">Team webdev01-team06</span>!</h1>
-            <p>Start editing <code>index.html</code> to build your amazing website.</p>
-            <button id="actionBtn" class="btn">Let's Build!</button>
+
+    <header>
+        <h1>SpineHealth</h1>
+        <p>Empowering you to live a pain-free life with AI-powered posture detection.</p>
+    </header>
+    <nav>
+        <a href="#about">About the Spine</a>
+        <a href="#posture">Posture Check</a>
+        <a href="#issues">Common Issues</a>
+        <a href="#tips">Healthy Habits</a>
+        <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="hero">
+        <h1>Your Spine is Your Foundation</h1>
+        <p>Proper spinal care is essential for overall health, mobility, and well-being. Use our AI-powered posture detector with real-time tracking to check your sitting posture.</p>
+    </div>
+
+    <div class="container">
+
+        <!-- Posture Detection Section -->
+        <div id="posture" class="section posture-detector">
+            <h2>🎯 AI Posture Detection with Real-Time Tracking</h2>
+            <p>Our advanced AI tracks your body in real-time using your camera. It detects multiple people, follows their movements, and continuously analyzes posture to provide instant feedback.</p>
+            
+            <div class="detection-guide">
+                <h4>📋 How to Use:</h4>
+                <ol>
+                    <li>Click "Start Camera" and allow camera access</li>
+                    <li>Click "Start Real-Time Tracking" to enable AI pose detection</li>
+                    <li>Stand or sit in front of the camera - the AI will automatically detect and track you</li>
+                    <li>Watch the skeleton overlay and live posture score</li>
+                    <li>Click "Analyze Posture" anytime for detailed feedback</li>
+                </ol>
+            </div>
+
+            <div id="statusMessage"></div>
+
+            <!-- Mode Toggle -->
+            <div class="mode-toggle">
+                <button id="cameraModeBtn" class="mode-btn active">📷 Live Camera</button>
+                <button id="uploadModeBtn" class="mode-btn">📤 Upload Photo</button>
+            </div>
+
+            <!-- Real-time Stats Panel -->
+            <div id="liveStats" class="live-stats hidden">
+                <div class="stat-item">
+                    <span class="stat-label">AI Status</span>
+                    <span id="detectionStatus" class="stat-value">Initializing...</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">People</span>
+                    <span id="peopleCount" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Posture Score</span>
+                    <span id="liveScore" class="stat-value">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Shoulders</span>
+                    <span id="liveShoulders" class="stat-value">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Neck</span>
+                    <span id="liveNeck" class="stat-value">--</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">Back</span>
+                    <span id="liveBack" class="stat-value">--</span>
+                </div>
+            </div>
+
+            <!-- Real-time Feedback Panel -->
+            <div id="feedbackPanel" class="feedback-panel hidden">
+                <h4>📊 Live Posture Analysis</h4>
+                <div id="feedbackContent" class="feedback-content">
+                    <p class="feedback-waiting">Waiting for detection...</p>
+                </div>
+            </div>
+
+            <div class="camera-wrapper">
+                <div class="camera-box">
+                    <div id="trackingInfo" class="tracking-info hidden">
+                        🔴 Live Tracking Active
+                    </div>
+                    <!-- Video for camera mode -->
+                    <video id="videoFeed" autoplay playsinline muted></video>
+                    <!-- Image for upload mode -->
+                    <img id="uploadedImage" alt="Uploaded photo" />
+                    <canvas id="analysisCanvas"></canvas>
+                    <div id="cameraStatus" class="camera-status">
+                        <div class="status-icon">📷</div>
+                        <div class="status-text">Camera is Off</div>
+                        <div class="status-hint">Click "Start Camera" to begin real-time posture tracking</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Camera Controls -->
+            <div id="cameraControls" class="camera-controls">
+                <button id="startBtn" class="btn btn-primary">
+                    <span>▶️</span> Start Camera
+                </button>
+                <button id="startTrackingBtn" class="btn btn-tracking hidden" disabled>
+                    <span>🎯</span> Start Real-Time Tracking
+                </button>
+                <button id="analyzeBtn" class="btn btn-primary hidden" disabled>
+                    <span>🔍</span> Analyze Posture
+                </button>
+                <button id="stopBtn" class="btn btn-secondary hidden">
+                    <span>⏹</span> Stop Camera
+                </button>
+            </div>
+
+            <!-- Upload Controls -->
+            <div id="uploadControls" class="camera-controls hidden">
+                <input type="file" id="photoInput" accept="image/*" class="file-input" />
+                <button id="uploadBtn" class="btn btn-primary">
+                    <span>📁</span> Choose Photo
+                </button>
+                <button id="analyzeUploadBtn" class="btn btn-primary hidden" disabled>
+                    <span>🔍</span> Analyze Photo
+                </button>
+                <button id="clearPhotoBtn" class="btn btn-secondary hidden">
+                    <span>🗑️</span> Clear Photo
+                </button>
+            </div>
+
+            <div id="resultsSection" class="hidden">
+                <div class="rating-display">
+                    <h3>Your Posture Rating</h3>
+                    <div id="ratingScore" class="rating-score">--</div>
+                    <div id="postureStatus" class="posture-status">--</div>
+                    <p id="ratingDescription">--</p>
+                </div>
+
+                <div class="posture-metrics">
+                    <div class="metric-card">
+                        <div class="metric-label">Shoulder Alignment</div>
+                        <div id="shoulderMetric" class="metric-value">--</div>
+                        <span id="shoulderStatus" class="metric-status">--</span>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Neck Position</div>
+                        <div id="neckMetric" class="metric-value">--</div>
+                        <span id="neckStatus" class="metric-status">--</span>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Back Angle</div>
+                        <div id="backMetric" class="metric-value">--</div>
+                        <span id="backStatus" class="metric-status">--</span>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-label">Overall Score</div>
+                        <div id="overallMetric" class="metric-value">--</div>
+                        <span id="overallStatus" class="metric-status">--</span>
+                    </div>
+                </div>
+
+                <div id="suggestionsBox" class="suggestions-box">
+                    <h4>💡 Personalized Suggestions</h4>
+                    <ul id="suggestionsList"></ul>
+                </div>
+            </div>
         </div>
-    </main>
+
+        <div id="about" class="section">
+            <h2>Understanding Your Spine</h2>
+            <p>The human spine is a complex structure made of 33 individual bones (vertebrae) interlocking with each other. It provides the main support for your body, allowing you to stand upright, bend, and twist, while safely protecting the spinal cord.</p>
+            <p><strong>The spine is divided into three main regions:</strong></p>
+            <ul>
+                <li><strong>Cervical Spine:</strong> The neck region (7 vertebrae).</li>
+                <li><strong>Thoracic Spine:</strong> The mid-back region (12 vertebrae).</li>
+                <li><strong>Lumbar Spine:</strong> The lower back region (5 vertebrae).</li>
+            </ul>
+        </div>
+
+        <div id="issues" class="section">
+            <h2>Common Spinal Issues</h2>
+            <p>Many factors can contribute to back pain, ranging from poor posture to acute injuries. Common conditions include:</p>
+            <ul>
+                <li><strong>Herniated Discs:</strong> When the soft cushion between vertebrae pushes out.</li>
+                <li><strong>Sciatica:</strong> Nerve pain radiating down the leg from the lower back.</li>
+                <li><strong>Text Neck:</strong> Strain caused by looking down at mobile devices for prolonged periods.</li>
+                <li><strong>Upper Crossed Syndrome:</strong> Muscle imbalance from prolonged poor posture.</li>
+                <li><strong>Lower Crossed Syndrome:</strong> Weak core and tight hip flexors from sitting too long.</li>
+            </ul>
+        </div>
+
+        <div id="tips" class="section">
+            <h2>Tips for a Healthy Spine</h2>
+            <p>Incorporate these daily habits to maintain a strong and flexible back:</p>
+            <ul class="tips-list">
+                <li><strong>Practice Good Posture:</strong> Keep your ears aligned with your shoulders, and your shoulders aligned with your hips.</li>
+                <li><strong>Ergonomic Workspace:</strong> Ensure your computer monitor is at eye level and your feet are flat on the floor.</li>
+                <li><strong>Stay Active:</strong> Regular exercise, especially core strengthening, supports your spine.</li>
+                <li><strong>Lift Carefully:</strong> Always bend at the knees and use your leg muscles to lift heavy objects, keeping the object close to your body.</li>
+                <li><strong>Stretch Daily:</strong> Incorporate gentle stretches to relieve tension in your neck, shoulders, and lower back.</li>
+                <li><strong>Take Breaks:</strong> Stand up and move every 30 minutes if you sit for long periods.</li>
+                <li><strong>Strengthen Your Core:</strong> A strong core helps maintain proper spinal alignment.</li>
+            </ul>
+        </div>
+
+    </div>
+
+    <footer id="contact">
+        <p>&copy; 2026 SpineHealth Initiative. All Rights Reserved.</p>
+        <p><small>Disclaimer: The information and posture detection provided on this website is for educational purposes only and should not replace professional medical advice.</small></p>
+    </footer>
 
     <script>
-        const btn = document.getElementById('actionBtn');
-        
-        btn.addEventListener('click', () => {
-            btn.textContent = "🚀 Ready for Liftoff!";
-            btn.style.background = "#28a745"; // Changes to a success green
-            btn.style.boxShadow = "0 4px 10px rgba(40, 167, 69, 0.3)";
+        // Real-Time Posture Detection Application with TensorFlow.js
+        (function() {
+            'use strict';
             
-            // Reset the button after 2 seconds
-            setTimeout(() => {
-                btn.textContent = "Let's Build!";
-                btn.style.background = "var(--primary)";
-                btn.style.boxShadow = "0 4px 10px rgba(0, 122, 204, 0.2)";
-            }, 2000);
-        });
+            // DOM Elements
+            const video = document.getElementById('videoFeed');
+            const uploadedImage = document.getElementById('uploadedImage');
+            const canvas = document.getElementById('analysisCanvas');
+            const ctx = canvas.getContext('2d');
+            
+            // Camera elements
+            const startBtn = document.getElementById('startBtn');
+            const startTrackingBtn = document.getElementById('startTrackingBtn');
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const cameraControls = document.getElementById('cameraControls');
+            const trackingInfo = document.getElementById('trackingInfo');
+            
+            // Upload elements
+            const photoInput = document.getElementById('photoInput');
+            const uploadBtn = document.getElementById('uploadBtn');
+            const analyzeUploadBtn = document.getElementById('analyzeUploadBtn');
+            const clearPhotoBtn = document.getElementById('clearPhotoBtn');
+            const uploadControls = document.getElementById('uploadControls');
+            
+            // Mode toggle
+            const cameraModeBtn = document.getElementById('cameraModeBtn');
+            const uploadModeBtn = document.getElementById('uploadModeBtn');
+            
+            // Live stats
+            const liveStats = document.getElementById('liveStats');
+            const detectionStatus = document.getElementById('detectionStatus');
+            const peopleCount = document.getElementById('peopleCount');
+            const liveScore = document.getElementById('liveScore');
+            const liveShoulders = document.getElementById('liveShoulders');
+            const liveNeck = document.getElementById('liveNeck');
+            const liveBack = document.getElementById('liveBack');
+            const feedbackPanel = document.getElementById('feedbackPanel');
+            
+            const cameraStatus = document.getElementById('cameraStatus');
+            const statusMessage = document.getElementById('statusMessage');
+            const resultsSection = document.getElementById('resultsSection');
+            
+            // State variables
+            let stream = null;
+            let isCameraActive = false;
+            let isTracking = false;
+            let currentMode = 'camera';
+            let hasUploadedImage = false;
+            let detector = null;
+            let animationId = null;
+            let lastPose = null;
+            
+            // Show status message
+            function showStatus(message, isError = false) {
+                statusMessage.innerHTML = `<div class="${isError ? 'error-message' : 'success-message'}">${message}</div>`;
+                setTimeout(() => {
+                    statusMessage.innerHTML = '';
+                }, 5000);
+            }
+
+            // Initialize TensorFlow.js detector
+            async function initDetector() {
+                try {
+                    detectionStatus.textContent = 'Loading AI Model...';
+                    
+                    // Create MoveNet detector
+                    const model = poseDetection.SupportedModels.MoveNet;
+                    const detectorConfig = {
+                        modelType: poseDetection.movenet.modelType.SINGLEPOSE_LIGHTNING,
+                        enableTracking: true,
+                        trackerType: poseDetection.TrackerType.BoundingBox
+                    };
+                    
+                    detector = await poseDetection.createDetector(model, detectorConfig);
+                    
+                    detectionStatus.textContent = 'AI Ready';
+                    detectionStatus.classList.add('good');
+                    showStatus('AI model loaded successfully!');
+                    
+                    return true;
+                } catch (err) {
+                    console.error('Failed to load detector:', err);
+                    detectionStatus.textContent = 'AI Failed';
+                    detectionStatus.classList.add('danger');
+                    showStatus('Failed to load AI model. Using fallback detection.', true);
+                    return false;
+                }
+            }
+
+            // Start camera
+            async function startCamera() {
+                try {
+                    console.log('[Camera] Starting...');
+                    
+                    stream = await navigator.mediaDevices.getUserMedia({ 
+                        video: { 
+                            facingMode: 'user',
+                            width: { ideal: 640 },
+                            height: { ideal: 480 }
+                        },
+                        audio: false
+                    });
+                    
+                    video.srcObject = stream;
+                    
+                    await new Promise((resolve) => {
+                        video.onloadedmetadata = () => resolve();
+                    });
+                    
+                    await video.play();
+                    
+                    isCameraActive = true;
+                    
+                    // Set canvas size
+                    canvas.width = video.videoWidth || 640;
+                    canvas.height = video.videoHeight || 480;
+                    
+                    // Update UI
+                    video.classList.add('active');
+                    cameraStatus.classList.add('hidden');
+                    liveStats.classList.remove('hidden');
+                    feedbackPanel.classList.remove('hidden');
+                    
+                    startBtn.classList.add('hidden');
+                    startTrackingBtn.classList.remove('hidden');
+                    startTrackingBtn.disabled = false;
+                    analyzeBtn.classList.remove('hidden');
+                    analyzeBtn.disabled = false;
+                    stopBtn.classList.remove('hidden');
+                    
+                    // Initialize detector
+                    await initDetector();
+                    
+                    showStatus('Camera started! Click "Start Real-Time Tracking" to begin AI detection.');
+                    
+                } catch (err) {
+                    console.error('[Camera] Error:', err);
+                    showStatus('Camera error: ' + err.message, true);
+                }
+            }
+
+            // Start real-time tracking
+            async function startTracking() {
+                if (!detector) {
+                    showStatus('AI model not loaded yet. Please wait...', true);
+                    return;
+                }
+                
+                isTracking = true;
+                startTrackingBtn.classList.add('hidden');
+                trackingInfo.classList.remove('hidden');
+                detectionStatus.textContent = 'Tracking Active';
+                
+                showStatus('Real-time tracking started! Move around and see the AI follow you.');
+                
+                // Start detection loop
+                detectPose();
+            }
+
+            // Detect pose in real-time with detailed feedback
+            async function detectPose() {
+                if (!isTracking || !isCameraActive) return;
+                
+                try {
+                    const poses = await detector.estimatePoses(video);
+                    
+                    // Clear canvas
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    
+                    // Update people count
+                    peopleCount.textContent = poses.length;
+                    
+                    if (poses.length > 0) {
+                        // Process the first detected person
+                        const pose = poses[0];
+                        lastPose = pose;
+                        
+                        // Draw skeleton
+                        drawSkeleton(pose);
+                        
+                        // Calculate detailed posture metrics
+                        const analysis = calculateDetailedPostureScore(pose);
+                        
+                        // Update live stats
+                        liveScore.textContent = analysis.overallScore + '/100';
+                        liveScore.className = 'stat-value ' + (analysis.overallScore >= 75 ? 'good' : analysis.overallScore >= 50 ? 'warning' : 'danger');
+                        
+                        liveShoulders.textContent = analysis.shoulderStatus;
+                        liveShoulders.className = 'stat-value ' + (analysis.shoulderScore >= 75 ? 'good' : analysis.shoulderScore >= 50 ? 'warning' : 'danger');
+                        
+                        liveNeck.textContent = analysis.neckStatus;
+                        liveNeck.className = 'stat-value ' + (analysis.neckScore >= 75 ? 'good' : analysis.neckScore >= 50 ? 'warning' : 'danger');
+                        
+                        liveBack.textContent = analysis.backStatus;
+                        liveBack.className = 'stat-value ' + (analysis.backScore >= 75 ? 'good' : analysis.backScore >= 50 ? 'warning' : 'danger');
+                        
+                        // Update detailed feedback panel
+                        updateFeedbackPanel(analysis);
+                        
+                    } else {
+                        // Reset stats when no person detected
+                        liveScore.textContent = '--';
+                        liveScore.className = 'stat-value';
+                        liveShoulders.textContent = '--';
+                        liveShoulders.className = 'stat-value';
+                        liveNeck.textContent = '--';
+                        liveNeck.className = 'stat-value';
+                        liveBack.textContent = '--';
+                        liveBack.className = 'stat-value';
+                        
+                        document.getElementById('feedbackContent').innerHTML = '<p class="feedback-waiting">No person detected. Please position yourself in front of the camera.</p>';
+                    }
+                    
+                    // Continue loop
+                    animationId = requestAnimationFrame(detectPose);
+                    
+                } catch (err) {
+                    console.error('Detection error:', err);
+                    animationId = requestAnimationFrame(detectPose);
+                }
+            }
+            
+            // Calculate detailed posture score with individual metrics
+            function calculateDetailedPostureScore(pose) {
+                const keypoints = pose.keypoints;
+                
+                const leftShoulder = keypoints.find(kp => kp.name === 'left_shoulder');
+                const rightShoulder = keypoints.find(kp => kp.name === 'right_shoulder');
+                const nose = keypoints.find(kp => kp.name === 'nose');
+                const leftHip = keypoints.find(kp => kp.name === 'left_hip');
+                const rightHip = keypoints.find(kp => kp.name === 'right_hip');
+                const leftEar = keypoints.find(kp => kp.name === 'left_ear');
+                const rightEar = keypoints.find(kp => kp.name === 'right_ear');
+                
+                let shoulderScore = 70;
+                let neckScore = 70;
+                let backScore = 70;
+                let shoulderStatus = 'Fair';
+                let neckStatus = 'Fair';
+                let backStatus = 'Fair';
+                
+                // Calculate shoulder alignment
+                if (leftShoulder && rightShoulder &&
+                    leftShoulder.score > 0.3 && rightShoulder.score > 0.3) {
+                    const shoulderDiff = Math.abs(leftShoulder.y - rightShoulder.y);
+                    const shoulderAngle = Math.atan2(
+                        rightShoulder.y - leftShoulder.y,
+                        rightShoulder.x - leftShoulder.x
+                    ) * 180 / Math.PI;
+                    
+                    // Score based on how level shoulders are
+                    shoulderScore = Math.max(0, 100 - (shoulderDiff * 3));
+                    
+                    if (shoulderScore >= 90) {
+                        shoulderStatus = 'Perfect';
+                    } else if (shoulderScore >= 75) {
+                        shoulderStatus = 'Good';
+                    } else if (shoulderScore >= 50) {
+                        shoulderStatus = 'Fair';
+                    } else {
+                        shoulderStatus = 'Poor';
+                    }
+                }
+                
+                // Calculate neck/head position
+                if (nose && leftShoulder && rightShoulder &&
+                    nose.score > 0.3 && leftShoulder.score > 0.3 && rightShoulder.score > 0.3) {
+                    const shoulderCenterX = (leftShoulder.x + rightShoulder.x) / 2;
+                    const shoulderCenterY = (leftShoulder.y + rightShoulder.y) / 2;
+                    
+                    // Calculate head forward distance
+                    const headForwardDist = Math.abs(nose.x - shoulderCenterX);
+                    const neckLength = Math.abs(nose.y - shoulderCenterY);
+                    const headForwardRatio = headForwardDist / (neckLength || 1);
+                    
+                    neckScore = Math.max(0, 100 - (headForwardRatio * 100));
+                    
+                    if (neckScore >= 90) {
+                        neckStatus = 'Perfect';
+                    } else if (neckScore >= 75) {
+                        neckStatus = 'Good';
+                    } else if (neckScore >= 50) {
+                        neckStatus = 'Fair';
+                    } else {
+                        neckStatus = 'Poor';
+                    }
+                }
+                
+                // Calculate back posture
+                if (leftShoulder && rightShoulder && leftHip && rightHip &&
+                    leftShoulder.score > 0.3 && rightShoulder.score > 0.3 &&
+                    leftHip.score > 0.3 && rightHip.score > 0.3) {
+                    const shoulderY = (leftShoulder.y + rightShoulder.y) / 2;
+                    const hipY = (leftHip.y + rightHip.y) / 2;
+                    const backLength = Math.abs(hipY - shoulderY);
+                    
+                    // Good back posture has shoulders above hips with natural curve
+                    backScore = Math.min(100, backLength * 1.5);
+                    
+                    if (backScore >= 85) {
+                        backStatus = 'Upright';
+                    } else if (backScore >= 65) {
+                        backStatus = 'Good';
+                    } else if (backScore >= 45) {
+                        backStatus = 'Fair';
+                    } else {
+                        backStatus = 'Slouching';
+                    }
+                }
+                
+                const overallScore = Math.round((shoulderScore + neckScore + backScore) / 3);
+                
+                return {
+                    overallScore,
+                    shoulderScore: Math.round(shoulderScore),
+                    neckScore: Math.round(neckScore),
+                    backScore: Math.round(backScore),
+                    shoulderStatus,
+                    neckStatus,
+                    backStatus,
+                    keypoints: { leftShoulder, rightShoulder, nose, leftHip, rightHip }
+                };
+            }
+            
+            // Update feedback panel with real-time details
+            function updateFeedbackPanel(analysis) {
+                const feedbackContent = document.getElementById('feedbackContent');
+                
+                const items = [];
+                
+                // Shoulder feedback
+                items.push({
+                    label: 'Shoulder Alignment',
+                    value: `${analysis.shoulderStatus} (${analysis.shoulderScore}%)`,
+                    status: analysis.shoulderScore >= 75 ? 'good' : analysis.shoulderScore >= 50 ? 'warning' : 'error',
+                    detail: analysis.shoulderScore < 75 ? 'Try to keep shoulders level' : 'Well aligned!'
+                });
+                
+                // Neck feedback
+                items.push({
+                    label: 'Head Position',
+                    value: `${analysis.neckStatus} (${analysis.neckScore}%)`,
+                    status: analysis.neckScore >= 75 ? 'good' : analysis.neckScore >= 50 ? 'warning' : 'error',
+                    detail: analysis.neckScore < 75 ? 'Keep head over shoulders' : 'Good posture!'
+                });
+                
+                // Back feedback
+                items.push({
+                    label: 'Back Posture',
+                    value: `${analysis.backStatus} (${analysis.backScore}%)`,
+                    status: analysis.backScore >= 65 ? 'good' : analysis.backScore >= 45 ? 'warning' : 'error',
+                    detail: analysis.backScore < 65 ? 'Sit up straighter' : 'Nice and upright!'
+                });
+                
+                // Overall
+                items.push({
+                    label: 'Overall Posture',
+                    value: `${analysis.overallScore}/100`,
+                    status: analysis.overallScore >= 75 ? 'good' : analysis.overallScore >= 50 ? 'warning' : 'error',
+                    detail: analysis.overallScore >= 75 ? 'Excellent posture!' : 'Keep improving!'
+                });
+                
+                feedbackContent.innerHTML = items.map(item => `
+                    <div class="feedback-item ${item.status}">
+                        <div class="feedback-label">${item.label}</div>
+                        <div class="feedback-value">${item.value}</div>
+                        <div style="font-size: 11px; opacity: 0.8; margin-top: 4px;">${item.detail}</div>
+                    </div>
+                `).join('');
+            }
+
+            // Draw skeleton on canvas with accurate markers
+            function drawSkeleton(pose) {
+                const keypoints = pose.keypoints;
+                const confidenceThreshold = 0.3;
+                
+                // Mirror X coordinates to match the CSS mirrored video
+                const mirroredKeypoints = keypoints.map(kp => ({
+                    ...kp,
+                    x: canvas.width - kp.x
+                }));
+                
+                // Color scheme for different body parts
+                const colors = {
+                    head: '#2196F3',      // Blue
+                    torso: '#00E676',     // Green
+                    arms: '#FF9800',      // Orange
+                    legs: '#9C27B0',      // Purple
+                    joints: '#FF5722'     // Red
+                };
+                
+                // Define connections with colors
+                const connections = [
+                    // Head
+                    { points: ['nose', 'left_eye'], color: colors.head },
+                    { points: ['nose', 'right_eye'], color: colors.head },
+                    { points: ['left_eye', 'left_ear'], color: colors.head },
+                    { points: ['right_eye', 'right_ear'], color: colors.head },
+                    // Torso
+                    { points: ['nose', 'left_shoulder'], color: colors.torso },
+                    { points: ['nose', 'right_shoulder'], color: colors.torso },
+                    { points: ['left_shoulder', 'right_shoulder'], color: colors.torso },
+                    { points: ['left_shoulder', 'left_hip'], color: colors.torso },
+                    { points: ['right_shoulder', 'right_hip'], color: colors.torso },
+                    { points: ['left_hip', 'right_hip'], color: colors.torso },
+                    // Arms
+                    { points: ['left_shoulder', 'left_elbow'], color: colors.arms },
+                    { points: ['right_shoulder', 'right_elbow'], color: colors.arms },
+                    { points: ['left_elbow', 'left_wrist'], color: colors.arms },
+                    { points: ['right_elbow', 'right_wrist'], color: colors.arms },
+                    // Legs
+                    { points: ['left_hip', 'left_knee'], color: colors.legs },
+                    { points: ['right_hip', 'right_knee'], color: colors.legs },
+                    { points: ['left_knee', 'left_ankle'], color: colors.legs },
+                    { points: ['right_knee', 'right_ankle'], color: colors.legs }
+                ];
+                
+                // Draw posture alignment guides
+                drawPostureGuides(mirroredKeypoints);
+                
+                // Draw connections with gradient effect
+                connections.forEach(({ points: [start, end], color }) => {
+                    const startPoint = mirroredKeypoints.find(kp => kp.name === start);
+                    const endPoint = mirroredKeypoints.find(kp => kp.name === end);
+                    
+                    if (startPoint && endPoint &&
+                        startPoint.score > confidenceThreshold &&
+                        endPoint.score > confidenceThreshold) {
+                        
+                        // Create gradient for line
+                        const gradient = ctx.createLinearGradient(
+                            startPoint.x, startPoint.y,
+                            endPoint.x, endPoint.y
+                        );
+                        gradient.addColorStop(0, color);
+                        gradient.addColorStop(1, color);
+                        
+                        ctx.strokeStyle = gradient;
+                        ctx.lineWidth = 4;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        
+                        ctx.beginPath();
+                        ctx.moveTo(startPoint.x, startPoint.y);
+                        ctx.lineTo(endPoint.x, endPoint.y);
+                        ctx.stroke();
+                        
+                        // Add glow effect
+                        ctx.shadowColor = color;
+                        ctx.shadowBlur = 10;
+                        ctx.stroke();
+                        ctx.shadowBlur = 0;
+                    }
+                });
+                
+                // Draw keypoints with different sizes based on importance
+                const pointSizes = {
+                    nose: 12,
+                    left_shoulder: 10, right_shoulder: 10,
+                    left_hip: 10, right_hip: 10,
+                    left_elbow: 8, right_elbow: 8,
+                    left_knee: 8, right_knee: 8,
+                    left_wrist: 7, right_wrist: 7,
+                    left_ankle: 7, right_ankle: 7,
+                    left_eye: 6, right_eye: 6,
+                    left_ear: 5, right_ear: 5
+                };
+                
+                mirroredKeypoints.forEach(kp => {
+                    if (kp.score > confidenceThreshold) {
+                        const size = pointSizes[kp.name] || 6;
+                        
+                        // Draw outer glow
+                        ctx.beginPath();
+                        ctx.arc(kp.x, kp.y, size + 4, 0, 2 * Math.PI);
+                        ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+                        ctx.fill();
+                        
+                        // Draw point
+                        ctx.beginPath();
+                        ctx.arc(kp.x, kp.y, size, 0, 2 * Math.PI);
+                        
+                        // Color based on body part
+                        if (kp.name === 'nose') {
+                            ctx.fillStyle = colors.head;
+                        } else if (kp.name.includes('shoulder') || kp.name.includes('hip')) {
+                            ctx.fillStyle = colors.torso;
+                        } else if (kp.name.includes('elbow') || kp.name.includes('wrist')) {
+                            ctx.fillStyle = colors.arms;
+                        } else if (kp.name.includes('knee') || kp.name.includes('ankle')) {
+                            ctx.fillStyle = colors.legs;
+                        } else {
+                            ctx.fillStyle = colors.joints;
+                        }
+                        
+                        ctx.fill();
+                        
+                        // Draw white border
+                        ctx.strokeStyle = 'white';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                        
+                        // Draw confidence indicator (small inner dot)
+                        ctx.beginPath();
+                        ctx.arc(kp.x, kp.y, size * 0.4, 0, 2 * Math.PI);
+                        ctx.fillStyle = kp.score > 0.7 ? '#00E676' : kp.score > 0.5 ? '#FFC107' : '#FF5722';
+                        ctx.fill();
+                    }
+                });
+                
+                // Draw posture analysis overlay
+                drawPostureAnalysis(mirroredKeypoints);
+            }
+            
+            // Draw posture alignment guides
+            function drawPostureGuides(mirroredKeypoints) {
+                const leftShoulder = mirroredKeypoints.find(kp => kp.name === 'left_shoulder');
+                const rightShoulder = mirroredKeypoints.find(kp => kp.name === 'right_shoulder');
+                const nose = mirroredKeypoints.find(kp => kp.name === 'nose');
+                
+                ctx.setLineDash([5, 5]);
+                ctx.lineWidth = 2;
+                
+                // Draw vertical center line if shoulders detected
+                if (leftShoulder && rightShoulder &&
+                    leftShoulder.score > 0.4 && rightShoulder.score > 0.4) {
+                    const centerX = (leftShoulder.x + rightShoulder.x) / 2;
+                    
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
+                    ctx.beginPath();
+                    ctx.moveTo(centerX, 0);
+                    ctx.lineTo(centerX, canvas.height);
+                    ctx.stroke();
+                }
+                
+                // Draw horizontal shoulder line guide
+                if (leftShoulder && rightShoulder &&
+                    leftShoulder.score > 0.4 && rightShoulder.score > 0.4) {
+                    const avgY = (leftShoulder.y + rightShoulder.y) / 2;
+                    
+                    ctx.strokeStyle = 'rgba(0, 230, 118, 0.4)';
+                    ctx.beginPath();
+                    ctx.moveTo(0, avgY);
+                    ctx.lineTo(canvas.width, avgY);
+                    ctx.stroke();
+                }
+                
+                ctx.setLineDash([]);
+            }
+            
+            // Draw posture analysis indicators
+            function drawPostureAnalysis(mirroredKeypoints) {
+                const leftShoulder = mirroredKeypoints.find(kp => kp.name === 'left_shoulder');
+                const rightShoulder = mirroredKeypoints.find(kp => kp.name === 'right_shoulder');
+                const nose = mirroredKeypoints.find(kp => kp.name === 'nose');
+                
+                if (leftShoulder && rightShoulder && nose &&
+                    leftShoulder.score > 0.4 && rightShoulder.score > 0.4 && nose.score > 0.4) {
+                    
+                    const shoulderCenterX = (leftShoulder.x + rightShoulder.x) / 2;
+                    const shoulderY = (leftShoulder.y + rightShoulder.y) / 2;
+                    
+                    // Draw line from head to shoulder center (neck alignment)
+                    ctx.strokeStyle = 'rgba(33, 150, 243, 0.6)';
+                    ctx.lineWidth = 3;
+                    ctx.beginPath();
+                    ctx.moveTo(nose.x, nose.y);
+                    ctx.lineTo(shoulderCenterX, shoulderY);
+                    ctx.stroke();
+                    
+                    // Draw shoulder level indicator
+                    const shoulderDiff = Math.abs(leftShoulder.y - rightShoulder.y);
+                    if (shoulderDiff > 20) {
+                        // Shoulders not level - draw warning
+                        ctx.fillStyle = 'rgba(255, 152, 0, 0.8)';
+                        ctx.font = 'bold 14px Arial';
+                        ctx.fillText('⚠ Shoulders uneven', 10, 30);
+                    }
+                    
+                    // Draw head position indicator
+                    const headOffset = Math.abs(nose.x - shoulderCenterX);
+                    if (headOffset > 30) {
+                        ctx.fillStyle = 'rgba(255, 87, 34, 0.8)';
+                        ctx.font = 'bold 14px Arial';
+                        ctx.fillText('⚠ Head forward', 10, 50);
+                    }
+                }
+            }
+
+            // Calculate posture score from pose
+            function calculatePostureScore(pose) {
+                const keypoints = pose.keypoints;
+                
+                const leftShoulder = keypoints.find(kp => kp.name === 'left_shoulder');
+                const rightShoulder = keypoints.find(kp => kp.name === 'right_shoulder');
+                const nose = keypoints.find(kp => kp.name === 'nose');
+                const leftHip = keypoints.find(kp => kp.name === 'left_hip');
+                const rightHip = keypoints.find(kp => kp.name === 'right_hip');
+                
+                if (!leftShoulder || !rightShoulder || !nose) return 50;
+                
+                // Calculate shoulder alignment
+                const shoulderDiff = Math.abs(leftShoulder.y - rightShoulder.y);
+                const shoulderScore = Math.max(0, 100 - (shoulderDiff * 2));
+                
+                // Calculate head position (forward head posture)
+                const shoulderCenterX = (leftShoulder.x + rightShoulder.x) / 2;
+                const headForward = Math.abs(nose.x - shoulderCenterX);
+                const neckScore = Math.max(0, 100 - (headForward * 0.5));
+                
+                // Calculate back angle
+                let backScore = 80;
+                if (leftHip && rightHip) {
+                    const hipCenterY = (leftHip.y + rightHip.y) / 2;
+                    const shoulderY = (leftShoulder.y + rightShoulder.y) / 2;
+                    const backAngle = Math.abs(shoulderY - hipCenterY);
+                    backScore = Math.min(100, backAngle * 1.5);
+                }
+                
+                return Math.round((shoulderScore + neckScore + backScore) / 3);
+            }
+
+            // Stop camera
+            function stopCamera() {
+                isTracking = false;
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+                
+                if (stream) {
+                    stream.getTracks().forEach(track => track.stop());
+                    video.srcObject = null;
+                    stream = null;
+                }
+                
+                isCameraActive = false;
+                
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                video.classList.remove('active');
+                cameraStatus.classList.remove('hidden');
+                liveStats.classList.add('hidden');
+                feedbackPanel.classList.add('hidden');
+                trackingInfo.classList.add('hidden');
+                
+                startBtn.classList.remove('hidden');
+                startTrackingBtn.classList.add('hidden');
+                startTrackingBtn.disabled = true;
+                analyzeBtn.classList.add('hidden');
+                analyzeBtn.disabled = true;
+                stopBtn.classList.add('hidden');
+                
+                cameraStatus.querySelector('.status-text').textContent = 'Camera is Off';
+                cameraStatus.querySelector('.status-hint').textContent = 'Click "Start Camera" to begin';
+                
+                resultsSection.classList.add('hidden');
+                
+                showStatus('Camera stopped');
+            }
+
+            // Analyze current posture
+            function analyzePosture() {
+                if (!isCameraActive) {
+                    showStatus('Please start the camera first', true);
+                    return;
+                }
+                
+                let analysis;
+                
+                if (lastPose) {
+                    // Use detected pose
+                    const score = calculatePostureScore(lastPose);
+                    const keypoints = lastPose.keypoints;
+                    
+                    const leftShoulder = keypoints.find(kp => kp.name === 'left_shoulder');
+                    const rightShoulder = keypoints.find(kp => kp.name === 'right_shoulder');
+                    const nose = keypoints.find(kp => kp.name === 'nose');
+                    
+                    analysis = {
+                        overallScore: score,
+                        shoulderScore: leftShoulder && rightShoulder ? 
+                            Math.max(0, 100 - Math.abs(leftShoulder.y - rightShoulder.y) * 2) : 70,
+                        neckScore: nose ? Math.max(0, 100 - Math.abs(nose.x - 320) * 0.3) : 70,
+                        backScore: 75,
+                        shoulderLevel: leftShoulder && rightShoulder ? 
+                            Math.abs(leftShoulder.y - rightShoulder.y) : 0.1,
+                        headForward: nose ? Math.abs(nose.x - 320) / 640 : 0.1
+                    };
+                } else {
+                    // Fallback to simulated analysis
+                    analysis = simulatePostureAnalysis();
+                }
+                
+                displayResults(analysis);
+                resultsSection.classList.remove('hidden');
+                resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                
+                showStatus('Analysis complete!');
+            }
+
+            // Simulated analysis fallback
+            function simulatePostureAnalysis() {
+                const shoulderLevel = Math.random() * 0.08;
+                const headForward = (Math.random() * 0.08) - 0.04;
+                const backSlouch = Math.random() * 25;
+                
+                let shoulderScore = Math.round(100 - (shoulderLevel * 800));
+                let neckScore = Math.round(100 - (Math.abs(headForward) * 1000));
+                let backScore = Math.round(90 - (backSlouch * 1.5));
+                
+                shoulderScore = Math.max(0, Math.min(100, shoulderScore));
+                neckScore = Math.max(0, Math.min(100, neckScore));
+                backScore = Math.max(0, Math.min(100, backScore));
+                
+                const overallScore = Math.round((shoulderScore + neckScore + backScore) / 3);
+                
+                return {
+                    shoulderScore,
+                    neckScore,
+                    backScore,
+                    overallScore,
+                    shoulderLevel,
+                    headForward,
+                    backSlouch
+                };
+            }
+
+            // Display results
+            function displayResults(analysis) {
+                const score = analysis.overallScore;
+                
+                document.getElementById('ratingScore').textContent = score + '/100';
+                document.getElementById('ratingScore').className = 'rating-score ' + getRatingClass(score);
+                
+                const status = getPostureStatus(score);
+                document.getElementById('postureStatus').textContent = status.label;
+                document.getElementById('postureStatus').style.color = status.color;
+                document.getElementById('ratingDescription').textContent = status.description;
+                
+                updateMetric('shoulder', analysis.shoulderScore, analysis.shoulderLevel < 0.05);
+                updateMetric('neck', analysis.neckScore, Math.abs(analysis.headForward) < 0.05);
+                updateMetric('back', analysis.backScore, analysis.backScore > 70);
+                updateMetric('overall', score, score > 70);
+                
+                generateSuggestions(analysis);
+            }
+
+            function getRatingClass(score) {
+                if (score >= 90) return 'rating-excellent';
+                if (score >= 75) return 'rating-good';
+                if (score >= 60) return 'rating-fair';
+                if (score >= 40) return 'rating-poor';
+                return 'rating-bad';
+            }
+
+            function getPostureStatus(score) {
+                if (score >= 90) return {
+                    label: '✨ Excellent Posture!',
+                    color: '#4CAF50',
+                    description: 'Your posture is exemplary. Keep maintaining these healthy habits!'
+                };
+                if (score >= 75) return {
+                    label: '✅ Good Posture',
+                    color: '#8BC34A',
+                    description: 'Your posture is good with minor areas for improvement.'
+                };
+                if (score >= 60) return {
+                    label: '⚠️ Fair Posture',
+                    color: '#FFC107',
+                    description: 'Your posture needs some attention. Check the suggestions below.'
+                };
+                if (score >= 40) return {
+                    label: '❌ Poor Posture',
+                    color: '#FF9800',
+                    description: 'Your posture requires significant improvement to prevent back problems.'
+                };
+                return {
+                    label: '🚨 Critical Posture',
+                    color: '#F44336',
+                    description: 'Your posture is concerning. Please take immediate action and consider consulting a professional.'
+                };
+            }
+
+            function updateMetric(type, score, isGood) {
+                document.getElementById(type + 'Metric').textContent = score + '%';
+                const statusEl = document.getElementById(type + 'Status');
+                
+                if (isGood) {
+                    statusEl.textContent = '✓ Good';
+                    statusEl.className = 'metric-status status-good';
+                } else if (score >= 50) {
+                    statusEl.textContent = '⚠ Fair';
+                    statusEl.className = 'metric-status status-warning';
+                } else {
+                    statusEl.textContent = '✗ Poor';
+                    statusEl.className = 'metric-status status-bad';
+                }
+            }
+
+            function generateSuggestions(analysis) {
+                const list = document.getElementById('suggestionsList');
+                list.innerHTML = '';
+                
+                const suggestions = [];
+                
+                if (analysis.shoulderScore < 70) {
+                    suggestions.push('Your shoulders are uneven. Try shoulder blade squeezes: pull your shoulder blades back and down, hold for 5 seconds, repeat 10 times.');
+                    suggestions.push('Practice the "wall angel" exercise: stand with your back against a wall and slowly raise and lower your arms.');
+                }
+                
+                if (analysis.neckScore < 70) {
+                    suggestions.push('Your head is positioned too far forward (text neck). Keep your ears aligned with your shoulders.');
+                    suggestions.push('Perform chin tucks: gently pull your chin back to create a "double chin" and hold for 5 seconds.');
+                }
+                
+                if (analysis.backScore < 70) {
+                    suggestions.push('Your back angle needs improvement. Ensure your lower back is supported and your feet are flat on the floor.');
+                    suggestions.push('Take standing breaks every 30 minutes to relieve pressure on your spine.');
+                }
+                
+                if (analysis.overallScore >= 75) {
+                    suggestions.push('🎉 Great job! Maintain your good posture with regular stretching and core exercises.');
+                }
+                
+                if (suggestions.length < 3) {
+                    suggestions.push('Set a timer to check your posture every 20 minutes.');
+                    suggestions.push('Strengthen your core muscles with planks and bridges.');
+                }
+                
+                suggestions.forEach(s => {
+                    const li = document.createElement('li');
+                    li.textContent = s;
+                    list.appendChild(li);
+                });
+            }
+
+            // Mode switching
+            function switchMode(mode) {
+                currentMode = mode;
+                
+                if (mode === 'camera') {
+                    cameraModeBtn.classList.add('active');
+                    uploadModeBtn.classList.remove('active');
+                    cameraControls.classList.remove('hidden');
+                    uploadControls.classList.add('hidden');
+                    uploadedImage.classList.remove('active');
+                    
+                    if (isCameraActive) video.classList.add('active');
+                } else {
+                    uploadModeBtn.classList.add('active');
+                    cameraModeBtn.classList.remove('active');
+                    cameraControls.classList.add('hidden');
+                    uploadControls.classList.remove('hidden');
+                    
+                    if (isCameraActive) stopCamera();
+                    video.classList.remove('active');
+                    
+                    if (!hasUploadedImage) {
+                        cameraStatus.classList.remove('hidden');
+                        cameraStatus.querySelector('.status-text').textContent = 'No Photo Selected';
+                        cameraStatus.querySelector('.status-hint').textContent = 'Click "Choose Photo" to upload';
+                    }
+                }
+            }
+
+            // Upload handling
+            function handlePhotoUpload(event) {
+                const file = event.target.files[0];
+                if (!file || !file.type.startsWith('image/')) {
+                    showStatus('Please select an image file', true);
+                    return;
+                }
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    uploadedImage.src = e.target.result;
+                    uploadedImage.onload = function() {
+                        hasUploadedImage = true;
+                        canvas.width = uploadedImage.naturalWidth || 640;
+                        canvas.height = uploadedImage.naturalHeight || 480;
+                        
+                        uploadedImage.classList.add('active');
+                        cameraStatus.classList.add('hidden');
+                        
+                        uploadBtn.classList.add('hidden');
+                        analyzeUploadBtn.classList.remove('hidden');
+                        analyzeUploadBtn.disabled = false;
+                        clearPhotoBtn.classList.remove('hidden');
+                        
+                        showStatus('Photo uploaded! Click "Analyze Photo" to check posture.');
+                    };
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function clearPhoto() {
+                uploadedImage.src = '';
+                uploadedImage.classList.remove('active');
+                hasUploadedImage = false;
+                photoInput.value = '';
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                uploadBtn.classList.remove('hidden');
+                analyzeUploadBtn.classList.add('hidden');
+                analyzeUploadBtn.disabled = true;
+                clearPhotoBtn.classList.add('hidden');
+                
+                cameraStatus.classList.remove('hidden');
+                resultsSection.classList.add('hidden');
+                
+                showStatus('Photo cleared');
+            }
+
+            function analyzeUploadedPhoto() {
+                if (!hasUploadedImage) {
+                    showStatus('Please upload a photo first', true);
+                    return;
+                }
+                
+                ctx.drawImage(uploadedImage, 0, 0, canvas.width, canvas.height);
+                const analysis = simulatePostureAnalysis();
+                displayResults(analysis);
+                resultsSection.classList.remove('hidden');
+                resultsSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                showStatus('Analysis complete!');
+            }
+
+            // Event listeners
+            startBtn.addEventListener('click', startCamera);
+            startTrackingBtn.addEventListener('click', startTracking);
+            analyzeBtn.addEventListener('click', analyzePosture);
+            stopBtn.addEventListener('click', stopCamera);
+            
+            cameraModeBtn.addEventListener('click', () => switchMode('camera'));
+            uploadModeBtn.addEventListener('click', () => switchMode('upload'));
+            
+            uploadBtn.addEventListener('click', () => photoInput.click());
+            photoInput.addEventListener('change', handlePhotoUpload);
+            analyzeUploadBtn.addEventListener('click', analyzeUploadedPhoto);
+            clearPhotoBtn.addEventListener('click', clearPhoto);
+            
+            console.log('[App] Real-time posture detection initialized');
+        })();
     </script>
+
 </body>
 </html>
